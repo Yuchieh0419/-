@@ -7,23 +7,7 @@
 
 ---
 
-## 系統架構總覽
 
-```mermaid
-flowchart LR
-    subgraph 前端[前端 展示層 static/]
-        P1[顧客頁面<br>index / restaurants / restaurant<br>reserve / my / login]
-        P2[管理後台<br>admin / admin_queue / admin_restaurants]
-        JS[common.js<br>api() 呼叫、esc() 防 XSS、toast() 提示]
-    end
-    subgraph 後端[後端 app.py]
-        C[路由控制層<br>/api/... 驗證輸入、檢查權限]
-        L[業務規則<br>名額計算、候位順序、狀態轉換]
-        D[資料存取層<br>get_db()、參數化 SQL、交易]
-    end
-    DB[(SQLite<br>restaurant.db)]
-    P1 & P2 --> JS -- "HTTP + JSON<br>Session Cookie" --> C --> L --> D -- SQL --> DB
-```
 
 | 層 | 負責 | 檔案 |
 |---|---|---|
