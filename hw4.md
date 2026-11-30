@@ -1,8 +1,3 @@
-
-# 作業四：UML 系統設計
-
-專題名稱：餐廳線上預約與候位管理系統
-
 ## 十七、UML 類別圖（Class Diagram）
 
 ```mermaid
