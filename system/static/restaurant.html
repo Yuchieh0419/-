@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>餐廳詳細</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main><div id="box" class="empty">載入中…</div></main>
+<script src="/js/common.js"></script>
+<script>
+initNav();
+(async () => {
+  try {
+    const r = await api("/api/restaurants/" + encodeURIComponent(qs("id")));
+    document.title = r.name;
+    box.className = "detail";
+    box.innerHTML = `${cardImg(r)}<div>
+      <h1>${esc(r.name)}</h1><span class="tag">${esc(r.category)}</span>
+      <p>${esc(r.description || "")}</p>
+      <p>📍 ${esc(r.address)}</p><p>📞 ${esc(r.phone || "未提供")}</p><p>🕒 ${esc(r.open_hours || "未提供")}</p>
+      <a class="btn" href="/reserve.html?id=${r.id}">立即訂位</a></div>`;
+  } catch (e) { box.className = "empty"; box.textContent = e.message; }
+})();
+</script></body></html>

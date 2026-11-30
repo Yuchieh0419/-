@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>訂位管理</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main>
+  <div id="sub"></div>
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <input type="date" id="fd"><select id="fr"><option value="">全部餐廳</option></select>
+    <select id="fs"><option value="">全部狀態</option><option>待確認</option><option>已確認</option><option>已取消</option><option>已完成</option></select>
+    <button class="btn light" id="clr">清除篩選</button>
+  </div>
+  <div class="table-wrap" id="list"></div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+const ST = ["待確認", "已確認", "已取消", "已完成"];
+async function load() {
+  try {
+    const s = await api("/api/admin/stats");
+    stats.innerHTML = [["今日訂位", s.today_reservations], ["待確認訂位", s.pending_reservations], ["候位中", s.waiting], ["餐廳數", s.restaurants]]
+      .map(([t, n]) => `<div class="stat"><b>${n}</b>${t}</div>`).join("");
+    const p = new URLSearchParams({ date: fd.value, restaurant_id: fr.value, status: fs.value });
+    const r = await api("/api/admin/reservations?" + p);
+    list.innerHTML = r.length ? `<table><tr><th>餐廳</th><th>日期</th><th>時間</th><th>人數</th><th>訂位者</th><th>電話</th><th>狀態</th><th>操作</th></tr>${r.map(x => `<tr>
+      <td>${esc(x.restaurant_name)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${x.party_size}</td><td>${esc(x.contact_name)}</td><td>${esc(x.contact_phone)}</td><td>${badge(x.status)}</td>
+      <td>${x.status === "待確認" ? `<button class="btn small" data-ok="${x.id}">確認</button> ` : ""}
+      <select data-id="${x.id}" style="width:auto">${ST.map(s => `<option ${s === x.status ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</table>`
+      : `<div class="empty">沒有符合條件的訂位</div>`;
+  } catch (e) { toast(e.message, false); }
+}
+async function setStatus(id, status) {
+  try { await api("/api/admin/reservations/" + id, "PUT", { status }); toast("已更新"); } catch (e) { toast(e.message, false); }
+  load();
+}
+list.addEventListener("change", e => { if (e.target.dataset.id) setStatus(e.target.dataset.id, e.target.value); });
+list.addEventListener("click", e => { if (e.target.dataset.ok) setStatus(e.target.dataset.ok, "已確認"); });
+[fd, fr, fs].forEach(x => (x.onchange = load));
+clr.onclick = () => { fd.value = fr.value = fs.value = ""; load(); };
+initNav("admin").then(async u => {
+  if (!u) return;
+  sub.innerHTML = adminSubnav("admin.html");
+  try { fr.innerHTML += (await api("/api/restaurants")).map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join(""); } catch (e) {}
+  load();
+});
+</script></body></html>

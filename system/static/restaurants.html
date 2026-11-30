@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>餐廳列表</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main>
+  <h1>餐廳列表</h1>
+  <form class="search" id="f"><input id="q" placeholder="搜尋餐廳名稱"><select id="cat"><option value="">全部類型</option></select><button class="btn">搜尋</button></form>
+  <p class="muted" id="count"></p>
+  <div class="grid" id="list"></div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+initNav();
+async function load() {
+  try {
+    const p = new URLSearchParams({ q: q.value.trim(), category: cat.value });
+    const list = await api("/api/restaurants?" + p);
+    count.textContent = `共 ${list.length} 間餐廳`;
+    document.getElementById("list").innerHTML = list.map(restaurantCard).join("") || `<div class="empty">找不到符合的餐廳</div>`;
+  } catch (e) { toast(e.message, false); }
+}
+(async () => {
+  try {
+    const cats = await api("/api/categories");
+    cat.innerHTML += cats.map(c => `<option>${esc(c)}</option>`).join("");
+  } catch (e) {}
+  q.value = qs("q") || ""; cat.value = qs("category") || "";
+  load();
+})();
+document.getElementById("f").onsubmit = e => { e.preventDefault(); load(); };
+</script></body></html>

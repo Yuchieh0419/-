@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登入 / 註冊</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main style="max-width:460px">
+  <div class="tabs"><button class="btn" id="t1">登入</button><button class="btn light" id="t2">註冊</button></div>
+  <form class="panel" id="f">
+    <div id="nameBox" hidden><label>姓名 <span class="req">*</span></label><input id="uname" maxlength="50"></div>
+    <label>電子郵件 <span class="req">*</span></label><input id="email" type="email" required>
+    <div id="phoneBox" hidden><label>聯絡電話</label><input id="phone" type="tel"></div>
+    <label>密碼 <span class="req">*</span></label><input id="pw" type="password" required>
+    <p><button class="btn" id="go">登入</button></p>
+    <p class="muted" id="hint">測試帳號:user@example.com / user123;管理員 admin@example.com / admin123</p>
+  </form>
+</main>
+<script src="/js/common.js"></script>
+<script>
+initNav();
+let reg = false;
+function mode(r) {
+  reg = r;
+  nameBox.hidden = phoneBox.hidden = !r;
+  go.textContent = r ? "註冊" : "登入";
+  t1.className = "btn" + (r ? " light" : ""); t2.className = "btn" + (r ? "" : " light");
+}
+t1.onclick = () => mode(false); t2.onclick = () => mode(true);
+f.onsubmit = e => {
+  e.preventDefault();
+  run(go, async () => {
+    if (reg) {
+      if (!uname.value.trim()) throw new Error("請輸入姓名");
+      if (phone.value && !PHONE_RE.test(phone.value)) throw new Error("電話格式不正確");
+      if (pw.value.length < 6) throw new Error("密碼至少需 6 個字元");
+    }
+    const u = await api(reg ? "/api/register" : "/api/login", "POST",
+      { name: uname.value, email: email.value, phone: phone.value, password: pw.value });
+    const next = qs("next");
+    location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : (u.role === "admin" ? "/admin.html" : "/");
+  });
+};
+</script></body></html>

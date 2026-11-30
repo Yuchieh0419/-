@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>候位管理</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main>
+  <div id="sub"></div>
+  <div class="filters">
+    <select id="fr"><option value="">全部餐廳</option></select>
+    <select id="fs"><option value="">全部狀態</option><option>候位中</option><option>已通知</option><option>已入座</option><option>已取消</option></select>
+  </div>
+  <div class="table-wrap" id="list"></div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+const ST = ["候位中", "已通知", "已入座", "已取消"];
+async function load() {
+  try {
+    const q = await api("/api/admin/queue?" + new URLSearchParams({ restaurant_id: fr.value, status: fs.value }));
+    list.innerHTML = q.length ? `<table><tr><th>餐廳</th><th>順序</th><th>會員</th><th>人數</th><th>加入時間</th><th>狀態</th><th>操作</th></tr>${q.map(x => `<tr>
+      <td>${esc(x.restaurant_name)}</td><td>第 ${x.position} 號</td><td>${esc(x.user_name)}</td><td>${x.party_size}</td><td>${esc(x.joined_at)}</td><td>${badge(x.status)}</td>
+      <td>${x.status === "候位中" ? `<button class="btn small" data-s="已通知" data-id="${x.id}">通知</button> ` : ""}${x.status === "已通知" ? `<button class="btn small" data-s="已入座" data-id="${x.id}">入座</button> ` : ""}
+      <select data-id="${x.id}" style="width:auto">${ST.map(s => `<option ${s === x.status ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</table>`
+      : `<div class="empty">目前沒有候位</div>`;
+  } catch (e) { toast(e.message, false); }
+}
+async function setStatus(id, status) {
+  try { await api("/api/admin/queue/" + id, "PUT", { status }); toast("已更新"); } catch (e) { toast(e.message, false); }
+  load();
+}
+list.addEventListener("change", e => { if (e.target.tagName === "SELECT") setStatus(e.target.dataset.id, e.target.value); });
+list.addEventListener("click", e => { if (e.target.dataset.s) setStatus(e.target.dataset.id, e.target.dataset.s); });
+[fr, fs].forEach(x => (x.onchange = load));
+initNav("admin").then(async u => {
+  if (!u) return;
+  sub.innerHTML = adminSubnav("admin_queue.html");
+  try { fr.innerHTML += (await api("/api/restaurants")).map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join(""); } catch (e) {}
+  load();
+});
+</script></body></html>

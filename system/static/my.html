@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的訂位</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main>
+  <h1>我的訂位</h1><div class="table-wrap" id="res"></div>
+  <h1 style="margin-top:28px">我的候位</h1><div class="table-wrap" id="que"></div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+async function load() {
+  try {
+    const [r, q] = await Promise.all([api("/api/reservations/mine"), api("/api/queue/mine")]);
+    res.innerHTML = r.length ? `<table><tr><th>餐廳</th><th>日期</th><th>時間</th><th>人數</th><th>狀態</th><th></th></tr>${r.map(x => `<tr>
+      <td>${esc(x.restaurant_name)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${x.party_size}</td><td>${badge(x.status)}</td>
+      <td>${["待確認", "已確認"].includes(x.status) ? `<button class="btn small danger" data-r="${x.id}">取消</button>` : ""}</td></tr>`).join("")}</table>`
+      : `<div class="empty">還沒有訂位紀錄。<a href="/restaurants.html">去找餐廳</a></div>`;
+    que.innerHTML = q.length ? `<table><tr><th>餐廳</th><th>順序</th><th>前面還有</th><th>人數</th><th>狀態</th><th></th></tr>${q.map(x => {
+      const live = ["候位中", "已通知"].includes(x.status);
+      return `<tr><td>${esc(x.restaurant_name)}</td><td>第 ${x.position} 號</td><td>${live ? x.ahead + " 組" : "-"}</td><td>${x.party_size}</td><td>${badge(x.status)}</td>
+      <td>${live ? `<button class="btn small danger" data-q="${x.id}">取消</button>` : ""}</td></tr>`;
+    }).join("")}</table>` : `<div class="empty">目前沒有候位紀錄</div>`;
+  } catch (e) { toast(e.message, false); }
+}
+document.body.addEventListener("click", e => {
+  const b = e.target.closest("button[data-r],button[data-q]");
+  if (!b) return;
+  const isR = b.dataset.r !== undefined;
+  if (!confirm(isR ? "確定要取消這筆訂位嗎?" : "確定要取消候位嗎?")) return;
+  run(b, async () => {
+    await api(`/api/${isR ? "reservations" : "queue"}/${isR ? b.dataset.r : b.dataset.q}/cancel`, "POST");
+    toast("已取消"); load();
+  });
+});
+initNav("login").then(u => u && load());
+</script></body></html>

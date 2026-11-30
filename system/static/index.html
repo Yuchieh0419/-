@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美味訂位</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><main>
+  <div class="hero">
+    <h1>找一間餐廳,輕鬆訂位</h1>
+    <div class="muted" style="color:#5c3b1e">線上預約、額滿時還能排隊候位</div>
+    <form class="search" id="f"><input id="q" placeholder="搜尋餐廳名稱"><button class="btn">搜尋</button></form>
+  </div>
+  <h2>分類</h2><div class="chips" id="cats"></div>
+  <h2>推薦餐廳</h2><div class="grid" id="list"></div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+initNav();
+document.getElementById("f").onsubmit = e => { e.preventDefault(); location.href = "/restaurants.html?q=" + encodeURIComponent(q.value); };
+const cats_ = document.getElementById("cats");
+(async () => {
+  try {
+    const cats = await api("/api/categories");
+    cats_.innerHTML = cats.map(c => `<a class="chip" href="/restaurants.html?category=${encodeURIComponent(c)}">${esc(c)}</a>`).join("");
+    const list = await api("/api/restaurants");
+    document.getElementById("list").innerHTML = list.slice(0, 6).map(restaurantCard).join("") || `<div class="empty">找不到符合的餐廳</div>`;
+  } catch (e) { toast(e.message, false); }
+})();
+</script></body></html>
